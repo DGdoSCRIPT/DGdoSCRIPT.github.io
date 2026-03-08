@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Quiz Bíblico - Salmos do Dia</title>
+<style>
+body {
+  margin: 0;
+  font-family: "Georgia", serif;
+  background: linear-gradient(to bottom, #f0e5d8, #d9cbb7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  color: #3e2f1c;
+}
+.container {
+  width: 800px;
+  background: #fff8f0;
+  padding: 30px;
+  border-radius: 20px;
+  box-shadow: 0 0 30px #c2a88c;
+  text-align: center;
+  position: relative;
+}
+h1 { font-size: 3em; margin-bottom: 15px; color: #8b4513; }
+button {
+  width: 100%;
+  padding: 15px;
+  margin: 10px 0;
+  font-size: 18px;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  background: #d9c1a3;
+  color: #3e2f1c;
+  transition: 0.3s;
+}
+button:hover { background: #c19a6b; color: white; }
+.timerBar { width: 100%; height: 15px; background: #e0d7c3; border-radius: 10px; overflow: hidden; margin: 20px 0; }
+#timeBar { height:100%; width:100%; background:#8b4513; transition:width 0.2s linear; }
+.timerText { font-size: 20px; margin-bottom: 10px; }
+#salmo { font-style: italic; font-size: 1.2em; margin-top: 15px; color: #6e4c2c; }
+.owner { margin-top: 15px; font-size: 14px; color: #6e4c2c; }
+.correct {background:#4caf50 !important;color:white;}
+.wrong {background:#f44336 !important;color:white;animation:shake 0.3s;}
+@keyframes shake {0%{transform:translateX(0);}25%{transform:translateX(-5px);}50%{transform:translateX(5px);}75%{transform:translateX(-5px);}100%{transform:translateX(0);}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div id="start">
+    <h1>Quiz Bíblico</h1>
+    <p>
+      Bem-vindo ao Quiz Bíblico.<br>
+      Você terá <b>20 segundos</b> para cada pergunta.<br>
+      Apenas <b>uma chance</b> por pergunta.<br>
+      Conforme você acerta, as perguntas ficam mais difíceis!<br>
+      Boa sorte 🙏
+    </p>
+    <button onclick="startQuiz()">ABRIR QUIZ</button>
+    <button onclick="showSalmoDoDia()">SALMOS DO DIA</button>
+    <div id="salmo"></div>
+    <div class="owner">Dono do jogo: <b>Diego</b></div>
+  </div>
+
+  <div id="quiz" style="display:none">
+    <h2 id="question"></h2>
+    <div class="timerBar"><div id="timeBar"></div></div>
+    <div class="timerText">Tempo: <span id="time">20</span>s</div>
+    <div id="answers"></div>
+  </div>
+
+  <div id="result" style="display:none"></div>
+</div>
+
+<audio id="bgMusic" src="https://cdn.pixabay.com/download/audio/2021/11/16/audio_6c6dfe5e30.mp3?filename=piano-relax-ambient-11014.mp3" autoplay loop></audio>
+<audio id="correctSound" src="https://assets.mixkit.co/sfx/preview/mixkit-bonus-earned-in-video-game-2058.mp3"></audio>
+<audio id="wrongSound" src="https://assets.mixkit.co/sfx/preview/mixkit-player-losing-or-failing-2042.mp3"></audio>
+
+<script>
+// Salmos aleatórios
+const salmos = [
+"Salmo 23: O Senhor é meu pastor, nada me faltará.",
+"Salmo 27: O Senhor é a minha luz e a minha salvação.",
+"Salmo 34: Busquei o Senhor, e Ele me respondeu.",
+"Salmo 46: Deus é nosso refúgio e fortaleza.",
+"Salmo 51: Cria em mim, ó Deus, um coração puro.",
+"Salmo 91: Aquele que habita no esconderijo do Altíssimo.",
+"Salmo 103: Bendize, ó minha alma, ao Senhor.",
+"Salmo 119: Lâmpada para os meus pés é tua palavra.",
+"Salmo 121: Ele não permitirá que os teus pés vacilem.",
+"Salmo 139: Senhor, tu me sondaste e me conheces."
+];
+
+// Perguntas (30) divididas por dificuldade
+const questions = {
+  easy: [
+    {q:"Quem construiu a arca?",a:["Abraão","Noé","Moisés","Davi"],c:1},
+    {q:"Quem foi o primeiro homem?",a:["Adão","Noé","Abraão","Caim"],c:0},
+    {q:"Quem foi a primeira mulher?",a:["Sara","Eva","Rebeca","Maria"],c:1},
+    {q:"Quem traiu Jesus?",a:["Pedro","João","Judas","Tiago"],c:2},
+    {q:"Quem batizou Jesus?",a:["Pedro","João Batista","Paulo","Tiago"],c:1},
+    {q:"Quem abriu o mar vermelho?",a:["Elias","Josué","Moisés","Pedro"],c:2},
+    {q:"Quem foi engolido por um grande peixe?",a:["Jonas","Pedro","Tiago","Lucas"],c:0},
+    {q:"Quem negou Jesus três vezes?",a:["Pedro","João","Mateus","Tiago"],c:0},
+    {q:"Quantos discípulos Jesus tinha?",a:["10","12","14","7"],c:1},
+    {q:"Quem foi o primeiro assassino?",a:["Caim","Abel","Sete","Lameque"],c:0}
+  ],
+  medium: [
+    {q:"Quem construiu o templo em Jerusalém?",a:["Salomão","Davi","Saul","Josué"],c:0},
+    {q:"Quem interpretou sonhos no Egito?",a:["José","Moisés","Arão","Daniel"],c:0},
+    {q:"Quem escreveu muitos Salmos?",a:["Salomão","Davi","Isaías","Jeremias"],c:1},
+    {q:"Quem foi o homem mais forte da Bíblia?",a:["Sansão","Davi","Elias","Pedro"],c:0},
+    {q:"Quem foi o pai de Isaque?",a:["Jacó","Abraão","José","Noé"],c:1},
+    {q:"Quem ajudou Jesus a carregar a cruz?",a:["Simão Cireneu","Pedro","Lucas","José"],c:0},
+    {q:"Quem foi o rei mais sábio?",a:["Davi","Salomão","Saul","Josias"],c:1},
+    {q:"Quem interpretou o sonho do faraó?",a:["Daniel","José","Moisés","Elias"],c:1},
+    {q:"Quem viu a sarça ardente?",a:["Moisés","Abraão","Isaías","Samuel"],c:0},
+    {q:"Quem foi chamado amigo de Deus?",a:["Abraão","Noé","Davi","Pedro"],c:0}
+  ],
+  hard: [
+    {q:"Quem escreveu Gênesis?",a:["Moisés","Josué","Samuel","Isaías"],c:0},
+    {q:"Quem foi o discípulo amado?",a:["Pedro","João","Tiago","André"],c:1},
+    {q:"Quem foi o primeiro rei de Israel?",a:["Saul","Davi","Salomão","Samuel"],c:0},
+    {q:"Quem foi o filho prometido de Abraão?",a:["Isaque","Ismael","Jacó","José"],c:0},
+    {q:"Quem derrubou os muros de Jericó?",a:["Moisés","Josué","Davi","Salomão"],c:1},
+    {q:"Quem ajudou Jesus na última ceia?",a:["Pedro","João","Judas","André"],c:1},
+    {q:"Quem escreveu o Apocalipse?",a:["Pedro","João","Paulo","Lucas"],c:1},
+    {q:"Quem foi lançado na cova dos leões?",a:["Isaías","Daniel","Jeremias","Elias"],c:1},
+    {q:"Quem construiu um altar após o dilúvio?",a:["Abraão","Noé","Moisés","Davi"],c:1},
+    {q:"Quem era o pai de João Batista?",a:["Zacarias","Pedro","João","Mateus"],c:0}
+  ]
+};
+
+let i=0, score=0, time=20, timer, currentDifficulty="easy";
+
+function startQuiz(){
+  document.getElementById("start").style.display="none";
+  document.getElementById("quiz").style.display="block";
+  showRandomSalmo();
+  loadQuestion();
+}
+
+function showSalmoDoDia(){
+  const salmo = salmos[Math.floor(Math.random()*salmos.length)];
+  document.getElementById("salmo").innerText = "Salmo do Dia: " + salmo;
+}
+
+function showRandomSalmo(){
+  const salmo=document.getElementById("salmo");
+  const randomSalmo = salmos[Math.floor(Math.random()*salmos.length)];
+  salmo.innerText = randomSalmo;
+}
+
+function loadQuestion(){
+  clearInterval(timer);
+  let pool = questions[currentDifficulty];
+  if(pool.length===0){
+    if(currentDifficulty==="easy") currentDifficulty="medium";
+    else if(currentDifficulty==="medium") currentDifficulty="hard";
+    pool = questions[currentDifficulty];
+  }
+  if(i>=30){showResult(); return;}
+  const q = pool[Math.floor(Math.random()*pool.length)];
+  document.getElementById("question").innerText=(i+1)+". "+q.q;
+  
+  let options=q.a.map((t,index)=>({text:t, correct:index===q.c}));
+  options.sort(()=>Math.random()-0.5);
+
+  let html="";
+  options.forEach((opt,index)=>{
+    html+=`<button onclick="answer(this,${opt.correct})">${["A","B","C","D"][index]}) ${opt.text}</button>`;
+  });
+  document.getElementById("answers").innerHTML=html;
+
+  showRandomSalmo();
+  time=20;
+  document.getElementById("time").innerText=time;
+  updateBar();
+
+  timer=setInterval(()=>{
+    time--;
+    document.getElementById("time").innerText=time;
+    updateBar();
+    if(time<=0){i++; loadQuestion();}
+  },1000);
+}
+
+function updateBar(){
+  let percent=(time/20)*100;
+  document.getElementById("timeBar").style.width=percent+"%";
+}
+
+function answer(btn,isCorrect){
+  clearInterval(timer);
+  document.querySelectorAll("#answers button").forEach(b=>b.disabled=true);
+  if(isCorrect){
+    btn.classList.add("correct");
+    score++;
+    document.getElementById("correctSound").play();
+  }else{
+    btn.classList.add("wrong");
+    document.getElementById("wrongSound").play();
+  }
+  if(score>=10 && score<20) currentDifficulty="medium";
+  if(score>=20) currentDifficulty="hard";
+  setTimeout(()=>{i++; loadQuestion();},500);
+}
+
+function showResult(){
+  document.getElementById("quiz").style.display="none";
+  document.getElementById("result").style.display="block";
+  document.getElementById("result").innerHTML=`
+    <h2>Quiz Finalizado</h2>
+    <h1>${score} / 30</h1>
+    <p>${score<=10?"Resultado: Ruim":score<=20?"Resultado: Médio":"Resultado: Bom"}</p>
+    <button onclick="location.reload()">Jogar novamente</button>
+    <div class="owner">Dono do jogo: <b>Diego</b></div>
+  `;
+}
+</script>
+</body>
+</html>
